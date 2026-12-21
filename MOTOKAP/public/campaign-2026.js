@@ -177,6 +177,17 @@
         // A single shared deadline directly above the product collection, including direct ad landings.
         const productList=doc.querySelector('#modeller .models, main .mlistpg');
         if(productList){productClock=makeProductClock();productList.before(productClock)}
+        else if(/^\/modeller\/[^/]+(?:\/|\/index\.html)?$/.test(root.location.pathname)){
+          // Product detail: show the same timer above the primary price, not the related-model cards.
+          const primary=doc.querySelector('main .price [data-campaign-price], main .product-price[data-price]');
+          const slug=primary?.dataset.campaignPrice||primary?.dataset.price;
+          const priceBlock=primary?.closest('.price,.product-price');
+          if(priceBlock&&match(slug)){
+            productClock=makeProductClock();
+            productClock.classList.add('mk-campaign-detail-clock');
+            priceBlock.before(productClock);
+          }
+        }
         doc.querySelectorAll('a[href]').forEach(trackLink);
       }else{
         strip?.remove();cover?.remove();productClock?.remove();strip=null;cover=null;productClock=null;

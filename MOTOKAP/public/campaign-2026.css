@@ -67,3 +67,10 @@ span.mk-campaign-price-active{font-size:inherit!important}
   .mk-campaign-products-clock{flex-direction:column;justify-content:center;text-align:center;padding:12px;gap:10px;margin-bottom:16px}
   .mk-campaign-products-copy strong{font-size:14px}
 }
+
+/* Product details have a narrower information column than the catalogue. */
+.mk-campaign-products-clock.mk-campaign-detail-clock{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:12px 16px;margin:12px 0;width:100%;max-width:100%;min-width:0}
+.mk-campaign-detail-clock .mk-campaign-products-copy strong{font-size:14px}
+@media(max-width:600px){
+  .mk-campaign-products-clock.mk-campaign-detail-clock{align-items:center;text-align:center;padding:12px 10px}
+}
