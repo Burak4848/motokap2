@@ -74,3 +74,10 @@ span.mk-campaign-price-active{font-size:inherit!important}
 @media(max-width:600px){
   .mk-campaign-products-clock.mk-campaign-detail-clock{align-items:center;text-align:center;padding:12px 10px}
 }
+
+/* Restrained red urgency accent — only product-list and product-detail counters. */
+.mk-campaign-products-clock{background:#241d1e;border-color:#743d3d;border-left-color:#e34b43}
+.mk-campaign-products-copy strong{color:#ffb3ab}
+.mk-campaign-products-clock .mk-campaign-unit{background:#382324;border-color:#82423f}
+.mk-campaign-products-clock .mk-campaign-unit strong{color:#ff8179}
+.mk-campaign-products-clock .mk-campaign-unit span{color:#f4d6d3}
