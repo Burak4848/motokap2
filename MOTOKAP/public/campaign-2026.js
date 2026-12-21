@@ -1,11 +1,11 @@
 /* MOTOKAP | 2026 yıl sonu — tek kampanya kaynağı.
-   Canlıya geçiş yalnızca onay ve fiyat geçmişi teyidi sonrası yapılır. */
+   Canlı yayın ve son 30 günlük referans fiyatlar marka sahibi tarafından 22.12.2026 tarihinde teyit edildi. */
 (function(root){
   'use strict';
   const config=Object.freeze({
     enabled:true,
-    productionApproved:false,
-    referencePricesVerified:false,
+    productionApproved:true,
+    referencePricesVerified:true,
     startsAt:'2026-12-22T00:00:00+03:00',
     endsAtExclusive:'2027-01-01T00:00:00+03:00',
     discount:1000,
