@@ -74,3 +74,9 @@ span.mk-campaign-price-active{font-size:inherit!important}
 @media(max-width:600px){
   .mk-campaign-products-clock.mk-campaign-detail-clock{align-items:center;text-align:center;padding:12px 10px}
 }
+
+/* High contrast campaign urgency, product counters only. */
+.mk-campaign-products-clock{background:#b91c1c;color:#fff;border-color:#dc2626;border-left-color:#ffb4a9}
+.mk-campaign-products-copy strong,.mk-campaign-products-copy span{color:#fff}
+.mk-campaign-products-clock .mk-campaign-unit{background:#991b1b;border-color:#f87171}
+.mk-campaign-products-clock .mk-campaign-unit strong,.mk-campaign-products-clock .mk-campaign-unit span{color:#fff}
