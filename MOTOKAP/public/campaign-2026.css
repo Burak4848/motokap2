@@ -1,0 +1,42 @@
+/* MOTOKAP year-end campaign. Isolated selectors; original theme untouched. */
+.mk-campaign-strip{margin:0;background:#212123;color:#f8f7f4;border-bottom:1px solid #5e3433;text-align:center;font:600 13px/1.4 var(--font,Arial,sans-serif);position:relative;z-index:51}
+.mk-campaign-strip-link{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px;min-height:38px;padding:8px 16px;text-decoration:none;color:inherit}
+.mk-campaign-strip strong{color:#ffb3ab;font-weight:800}
+.mk-campaign-separator{color:#a7a2a0}
+.mk-campaign-cover{background:#1c1c1e;color:#f8f7f4;border-bottom:1px solid #38383d;font-family:var(--font,Arial,sans-serif)}
+.mk-campaign-inner{max-width:1200px;margin:0 auto;padding:44px 32px;display:grid;align-items:center;gap:36px}
+.mk-campaign-inner.mk-campaign-has-image{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mk-campaign-copy{min-width:0}
+.mk-campaign-eyebrow{font-size:12px;font-weight:750;letter-spacing:.14em;color:#f1aaa1;margin:0 0 12px;line-height:1.4}
+.mk-campaign-title{font-size:clamp(36px,5vw,62px);line-height:1.02;letter-spacing:-.04em;font-weight:800;color:#fff;margin:0}
+.mk-campaign-lead{font-size:clamp(17px,2vw,21px);line-height:1.4;margin:14px 0 5px;color:#f0eeeb}
+.mk-campaign-terms{font-size:14px;color:#bfc0c3;margin:0}
+.mk-campaign-actions{margin-top:22px}
+.mk-campaign-cta{display:inline-flex;align-items:center;justify-content:center;min-height:49px;padding:12px 22px;border-radius:10px;background:#a43b35;color:#fff;font-weight:750;font-size:15px;line-height:1.2;text-decoration:none;transition:background .15s}
+.mk-campaign-cta:hover{background:#90312d;color:#fff}
+.mk-campaign-deadline{margin-top:22px;font-size:13px;color:#c6c5c4;display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap}
+.mk-campaign-clock{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.mk-campaign-unit{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:6px 7px;border:1px solid #5b4a49;border-radius:7px;line-height:1.2}
+.mk-campaign-unit strong{font-size:19px;color:#f8f7f4;font-weight:750;letter-spacing:.01em}
+.mk-campaign-unit span{font-size:10px;color:#d1c9c7;margin-top:3px}
+.mk-campaign-photo{min-width:0;border-radius:12px;overflow:hidden}
+.mk-campaign-photo img{display:block;width:100%;height:auto;object-fit:contain}
+.mk-campaign-price-active{display:inline-flex!important;font-size:inherit!important;flex-direction:column;align-items:flex-start;gap:2px;white-space:nowrap;line-height:1.2;vertical-align:middle}
+.mk-campaign-old{font-size:.66em!important;color:inherit;opacity:.7;font-weight:500;text-decoration:line-through!important;letter-spacing:0}
+.mk-campaign-new{font-size:inherit!important;font-weight:800;color:#a43b35!important;letter-spacing:inherit}
+.dark .mk-campaign-new,.hero .mk-campaign-new,.pcard .mk-campaign-new{color:#ffb3ab!important}
+.mk-campaign-price-active .mk-campaign-new{white-space:nowrap}
+@media(max-width:700px){
+  .mk-campaign-strip{font-size:11.5px}
+  .mk-campaign-strip-link{gap:4px 7px;min-height:34px;padding:7px 9px}
+  .mk-campaign-inner{padding:32px 20px;gap:22px}
+  .mk-campaign-inner.mk-campaign-has-image{grid-template-columns:minmax(0,1fr)}
+  .mk-campaign-title{font-size:clamp(36px,10vw,52px);max-width:15ch}
+  .mk-campaign-terms{font-size:12px}
+  .mk-campaign-actions{margin-top:19px}
+  .mk-campaign-cta{width:100%}
+  .mk-campaign-deadline{gap:9px;margin-top:19px}
+  .mk-campaign-unit{min-width:47px}
+}
+@media(max-width:360px){.mk-campaign-separator{display:none}.mk-campaign-strip-link{gap:1px 5px}.mk-campaign-title{font-size:35px}}
+@media(prefers-reduced-motion:reduce){.mk-campaign-cta{transition:none}}

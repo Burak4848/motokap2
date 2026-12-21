@@ -12,7 +12,7 @@
   const slug=current.includes('/orta-boy/')?'orta-boy':current.includes('/buyuk-boy/')?'buyuk-boy':current.includes('/iki-motosiklet-atv/')?'xxl':null;
   const model=()=>slug?(cfg().models||[]).find(x=>x.slug===slug):null;
   function load(){
-    if(enabled || consent!=='granted') return;
+    if(enabled || consent!=='granted' || window.MotokapCampaign?.isPreview) return;
     enabled=true;
     const analytics=cfg().analytics||{};
     const ga4=(analytics.ga4Id||'').trim(),pixel=(analytics.metaPixelId||'').trim(),clarity=(analytics.clarityId||'').trim();

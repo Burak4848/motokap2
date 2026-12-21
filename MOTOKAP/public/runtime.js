@@ -8,7 +8,7 @@
  const curSlug=location.pathname.split('/')[2],curModel=curSlug?find(curSlug):null;
 
  function loadMeasurement(){
-  if(loaded||consent!=='granted')return;
+  if(loaded||consent!=='granted'||window.MotokapCampaign?.isPreview)return;
   const ga4=(cfg.analytics?.ga4Id||'').trim();
   const pixel=(cfg.analytics?.metaPixelId||'').trim();
   const clarity=(cfg.analytics?.clarityId||'').trim();
@@ -162,3 +162,4 @@
  const schema={"@context": "https://schema.org", "@type": "Organization", "@id": "https://motokap.com/#motokap", "name": "MOTOKAP", "description": "Fethiye / Muğla merkezli katlanır motosiklet garajı üreticisi.", "url": "https://motokap.com/", "logo": "https://motokap.com/assets/web-cc97c4ad4b2b.webp", "telephone": "+90 533 240 38 88", "address": {"@type": "PostalAddress", "streetAddress": "Karaçulha Mahallesi, Atatürk Bulvarı No: 124/1", "addressLocality": "Fethiye", "addressRegion": "Muğla", "addressCountry": "TR"}, "sameAs": ["https://www.instagram.com/motokaptr/", "https://www.tiktok.com/@motokapstore", "https://share.google/t9Hn2Crw8fZ8bILBf"], "contactPoint": {"@type": "ContactPoint", "telephone": "+90 533 240 38 88", "contactType": "sales", "availableLanguage": "Turkish"}, "hasMap": "https://share.google/t9Hn2Crw8fZ8bILBf"};
  if(!['/iletisim/','/hakkimizda/'].includes(location.pathname)){const node=document.createElement('script');node.type='application/ld+json';node.textContent=JSON.stringify(schema);document.head.append(node)}
 })();
+

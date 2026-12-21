@@ -1,0 +1,167 @@
+/* MOTOKAP | 2026 yıl sonu — tek kampanya kaynağı.
+   Canlıya geçiş yalnızca onay ve fiyat geçmişi teyidi sonrası yapılır. */
+(function(root){
+  'use strict';
+  const config=Object.freeze({
+    enabled:true,
+    productionApproved:false,
+    referencePricesVerified:false,
+    startsAt:'2026-12-22T00:00:00+03:00',
+    endsAtExclusive:'2027-01-01T00:00:00+03:00',
+    discount:1000,
+    image:null, // Sadece onaylanmış kampanya görseli. Geçici ürün görseli kullanılmaz.
+    references:Object.freeze({'orta-boy':13990,'buyuk-boy':15490,xxl:19990,'premium-xl':21990,'besinci-model':24990})
+  });
+  const start=Date.parse(config.startsAt),end=Date.parse(config.endsAtExclusive);
+  function isActiveAt(now,preview=false){
+    return config.enabled && Number.isFinite(now) && now<end &&
+      (preview || (config.productionApproved && config.referencePricesVerified && now>=start));
+  }
+  function remainingAt(now){
+    let s=Math.max(0,Math.ceil((end-now)/1000));
+    const days=Math.floor(s/86400);s%=86400;
+    const hours=Math.floor(s/3600);s%=3600;
+    return {days,hours,minutes:Math.floor(s/60),seconds:s%60};
+  }
+  function priceAt(slug,regular,now,preview=false){
+    return isActiveAt(now,preview)&&config.references[slug]===regular?regular-config.discount:regular;
+  }
+  const fmt=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:0}).format(n)+' TL';
+  if(typeof module==='object'&&module.exports){module.exports={config,isActiveAt,remainingAt,priceAt,fmt};return}
+  const doc=root.document;
+  if(!doc)return;
+  // Preview URLs are isolated from the official domain. Never activate a draft on production.
+  const hostname=root.location.hostname;
+  const preview=hostname==='localhost'||hostname==='127.0.0.1'||/^motokap2-vw7a-.*\.vercel\.app$/.test(hostname);
+  const regularPrices=new Map();
+  const models=root.MOTOKAP?.models||[];
+  for(const model of models)if(Number.isFinite(model.price))regularPrices.set(model.slug,model.price);
+  // Fail closed for every model if the reference catalogue ever differs.
+  const match=slug=>regularPrices.has(slug)&&regularPrices.get(slug)===config.references[slug];
+  const allPricesMatch=Object.keys(config.references).every(match);
+  const active=()=>allPricesMatch&&isActiveAt(Date.now(),preview);
+  const price=slug=>active()&&match(slug)?regularPrices.get(slug)-config.discount:regularPrices.get(slug);
+  for(const model of models)if(regularPrices.has(model.slug))
+    Object.defineProperty(model,'price',{enumerable:true,configurable:true,get:()=>price(model.slug)});
+  root.MotokapCampaign=Object.freeze({config,isPreview:preview,isActive:active,price,remainingAt});
+  let wasActive=null,strip,cover,priceNodes=[],schemaNodes=[],metaNodes=[];
+  let timer=null;
+  const units=[['days','Gün'],['hours','Saat'],['minutes','Dakika'],['seconds','Saniye']];
+  const make=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+  // Only UTM campaign parameters continue to internal model links; no personal data or click IDs.
+  function trackLink(a){
+    try{
+      const href=a.getAttribute('href');if(!href||href.startsWith('#'))return;
+      const url=new URL(href,root.location.href);
+      if(url.origin!==root.location.origin||(!url.pathname.startsWith('/modeller')&&url.pathname!=='/'))return;
+      const src=new URLSearchParams(root.location.search);
+      let changed=false;
+      for(const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id']){
+        if(src.has(key)&&!url.searchParams.has(key)){url.searchParams.set(key,src.get(key));changed=true}
+      }
+      if(changed){a.setAttribute('href',url.pathname+url.search+url.hash)}
+    }catch(_){}
+  }
+  function makeStrip(){
+    const bar=make('aside','mk-campaign-strip');
+    bar.setAttribute('aria-label','Yıl sonu kampanyası');
+    const link=make('a','mk-campaign-strip-link');
+    link.href='/modeller/';
+    const first=make('span','','2026’nın Son Kampanyası');
+    const divider=make('span','mk-campaign-separator','|');divider.setAttribute('aria-hidden','true');
+    link.append(first,divider,make('strong','','1.000 TL Net İndirim'));bar.append(link);trackLink(link);
+    return bar;
+  }
+  function makeCover(){
+    const el=make('section','mk-campaign-cover');el.setAttribute('aria-labelledby','mk-campaign-heading');
+    const inner=make('div','mk-campaign-inner'),body=make('div','mk-campaign-copy');
+    body.append(make('p','mk-campaign-eyebrow',"2026'NIN SON KAMPANYASI"));
+    const title=make('h2','mk-campaign-title','1.000 TL NET İNDİRİM');title.id='mk-campaign-heading';body.append(title);
+    body.append(make('p','mk-campaign-lead','Yeni yıla motosikletiniz güvende girsin.'));
+    const details=make('p','mk-campaign-terms','Tüm modellerde · Kapıda ödeme · Kargo dahil');
+    body.append(details);
+    const actions=make('div','mk-campaign-actions'),cta=make('a','mk-campaign-cta','Kampanyalı Modelleri İncele');
+    cta.href='#modeller';actions.append(cta);body.append(actions);
+    const clock=make('div','mk-campaign-clock');clock.setAttribute('role','timer');clock.setAttribute('aria-label','Kampanyanın bitmesine kalan süre');clock.setAttribute('aria-live','off');
+    for(const [key,label] of units){
+      const unit=make('div','mk-campaign-unit'),num=make('strong','','00');num.dataset.campaignUnit=key;
+      unit.append(num,make('span','',label));clock.append(unit);
+    }
+    const deadline=make('div','mk-campaign-deadline');deadline.append(make('span','','22–31 Aralık 2026 · Son gün: 31 Aralık, 23.59'),clock);
+    body.append(deadline);inner.append(body);
+    if(config.image){
+      const figure=make('div','mk-campaign-photo');
+      const picture=make('picture');
+      if(config.image.mobile){const source=make('source');source.media='(max-width: 700px)';source.srcset=config.image.mobile;picture.append(source)}
+      const img=make('img');img.src=config.image.src;img.alt=config.image.alt||'MOTOKAP yıl sonu kampanyası';img.width=config.image.width;img.height=config.image.height;img.decoding='async';img.fetchPriority='high';
+      picture.append(img);figure.append(picture);inner.append(figure);inner.classList.add('mk-campaign-has-image');
+    }
+    el.append(inner);return el;
+  }
+  function setPrices(on){
+    for(const {el,slug,normal,plain} of priceNodes){
+      const regular=regularPrices.get(slug);
+      if(!on||!match(slug)){el.textContent=normal;el.classList.remove('mk-campaign-price-active');continue}
+      if(plain){el.textContent=fmt(regular-config.discount);continue}
+      const old=make('del','mk-campaign-old',fmt(config.references[slug]));
+      old.setAttribute('aria-label','İndirim öncesi fiyat '+fmt(config.references[slug]));
+      const sale=make('span','mk-campaign-new',fmt(regular-config.discount));sale.setAttribute('aria-label','Kampanyalı fiyat '+fmt(regular-config.discount));
+      el.replaceChildren(old,sale);el.classList.add('mk-campaign-price-active');
+    }
+    // Keep Product/Offer schema and descriptions in sync with the currently displayed price.
+    for(const {el,normal} of schemaNodes){
+      if(!on){el.textContent=normal;continue}
+      try{
+        const data=JSON.parse(normal);
+        function visit(value){
+          if(!value||typeof value!=='object')return;
+          if('price' in value){
+            const slug=Object.keys(config.references).find(s=>match(s)&&Number(value.price)===config.references[s]);
+            if(slug){const n=config.references[slug]-config.discount;value.price=typeof value.price==='string'?String(n):n;value.priceValidUntil='2026-12-31'}
+          }
+          Object.values(value).forEach(visit);
+        }
+        visit(data);el.textContent=JSON.stringify(data);
+      }catch(_){}
+    }
+    for(const {el,normal} of metaNodes){
+      let text=normal;
+      if(on)for(const slug of Object.keys(config.references))if(match(slug))text=text.replaceAll(fmt(config.references[slug]),fmt(config.references[slug]-config.discount));
+      el.content=text;
+    }
+  }
+  function update(){
+    const on=active();
+    if(on!==wasActive){
+      wasActive=on;setPrices(on);
+      if(on){
+        const header=doc.querySelector('header');if(header){strip=makeStrip();header.before(strip)}
+        if(root.location.pathname==='/'||root.location.pathname==='/index.html'){
+          const main=doc.querySelector('main');if(main){cover=makeCover();main.prepend(cover)}
+        }
+        doc.querySelectorAll('a[href]').forEach(trackLink);
+      }else{strip?.remove();cover?.remove();strip=null;cover=null}
+    }
+    if(on&&cover){
+      const remain=remainingAt(Date.now());
+      for(const [key] of units)cover.querySelector('[data-campaign-unit="'+key+'"]').textContent=String(remain[key]).padStart(2,'0');
+    }
+    if(Date.now()>=end&&timer!==null){root.clearInterval(timer);timer=null}
+  }
+  function init(){
+    // Static price nodes retain their regular numeric fallback when JS is disabled.
+    for(const el of doc.querySelectorAll('[data-campaign-price],[data-price]')){
+      const slug=el.dataset.campaignPrice||el.dataset.price;
+      if(!regularPrices.has(slug))continue;
+      if(!match(slug))continue;
+      priceNodes.push({el,slug,normal:el.hasAttribute('data-price')?new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(regularPrices.get(slug)):el.textContent,plain:el.hasAttribute('data-campaign-plain')});
+    }
+    schemaNodes=[...doc.querySelectorAll('script[type="application/ld+json"]')].map(el=>({el,normal:el.textContent}));
+    metaNodes=[...doc.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]')].map(el=>({el,normal:el.content}));
+    update();
+    if(Date.now()<end)timer=root.setInterval(update,1000);
+    root.addEventListener('pageshow',update);
+    doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)update()});
+  }
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})(typeof window!=='undefined'?window:globalThis);
