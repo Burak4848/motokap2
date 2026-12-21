@@ -21,7 +21,8 @@
 .mk-campaign-unit span{font-size:10px;color:#d1c9c7;margin-top:3px}
 .mk-campaign-photo{min-width:0;border-radius:12px;overflow:hidden}
 .mk-campaign-photo img{display:block;width:100%;height:auto;object-fit:contain}
-.mk-campaign-price-active{display:inline-flex!important;font-size:inherit!important;flex-direction:column;align-items:flex-start;gap:2px;white-space:nowrap;line-height:1.2;vertical-align:middle}
+.mk-campaign-price-active{display:inline-flex!important;flex-direction:column;align-items:flex-start;gap:2px;white-space:nowrap;line-height:1.2;vertical-align:middle}
+span.mk-campaign-price-active{font-size:inherit!important}
 .mk-campaign-old{font-size:.66em!important;color:inherit;opacity:.7;font-weight:500;text-decoration:line-through!important;letter-spacing:0}
 .mk-campaign-new{font-size:inherit!important;font-weight:800;color:#a43b35!important;letter-spacing:inherit}
 .dark .mk-campaign-new,.hero .mk-campaign-new,.pcard .mk-campaign-new{color:#ffb3ab!important}
