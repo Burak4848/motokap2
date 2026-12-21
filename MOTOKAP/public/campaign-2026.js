@@ -9,7 +9,13 @@
     startsAt:'2026-12-22T00:00:00+03:00',
     endsAtExclusive:'2027-01-01T00:00:00+03:00',
     discount:1000,
-    image:null, // Sadece onaylanmış kampanya görseli. Geçici ürün görseli kullanılmaz.
+    image:Object.freeze({
+      src:'/assets/motokap-v14/kampanya/yilsonu-2026-desktop.webp',
+      width:1760,height:790,
+      mobile:'/assets/motokap-v14/kampanya/yilsonu-2026-mobile.webp',
+      mobileWidth:1020,mobileHeight:1530,
+      alt:"2026'nın son kampanyası. 1.000 TL net indirim. Yeni yıla yeni garajınla gir. Tüm modellerde, son gün 31 Aralık. Gerçek MOTOKAP garajları."
+    }),
     references:Object.freeze({'orta-boy':13990,'buyuk-boy':15490,xxl:19990,'premium-xl':21990,'besinci-model':24990})
   });
   const start=Date.parse(config.startsAt),end=Date.parse(config.endsAtExclusive);
@@ -44,7 +50,7 @@
   for(const model of models)if(regularPrices.has(model.slug))
     Object.defineProperty(model,'price',{enumerable:true,configurable:true,get:()=>price(model.slug)});
   root.MotokapCampaign=Object.freeze({config,isPreview:preview,isActive:active,price,remainingAt});
-  let wasActive=null,strip,cover,priceNodes=[],schemaNodes=[],metaNodes=[];
+  let wasActive=null,strip,cover,originalHero,priceNodes=[],schemaNodes=[],metaNodes=[];
   let timer=null;
   const units=[['days','Gün'],['hours','Saat'],['minutes','Dakika'],['seconds','Saniye']];
   const make=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -72,30 +78,44 @@
     link.append(first,divider,make('strong','','1.000 TL Net İndirim'));bar.append(link);trackLink(link);
     return bar;
   }
-  function makeCover(){
-    const el=make('section','mk-campaign-cover');el.setAttribute('aria-labelledby','mk-campaign-heading');
-    const inner=make('div','mk-campaign-inner'),body=make('div','mk-campaign-copy');
-    body.append(make('p','mk-campaign-eyebrow',"2026'NIN SON KAMPANYASI"));
-    const title=make('h2','mk-campaign-title','1.000 TL NET İNDİRİM');title.id='mk-campaign-heading';body.append(title);
-    body.append(make('p','mk-campaign-lead','Yeni yıla motosikletiniz güvende girsin.'));
-    const details=make('p','mk-campaign-terms','Tüm modellerde · Kapıda ödeme · Kargo dahil');
-    body.append(details);
-    const actions=make('div','mk-campaign-actions'),cta=make('a','mk-campaign-cta','Kampanyalı Modelleri İncele');
-    cta.href='#modeller';actions.append(cta);body.append(actions);
+  function makeClock(){
     const clock=make('div','mk-campaign-clock');clock.setAttribute('role','timer');clock.setAttribute('aria-label','Kampanyanın bitmesine kalan süre');clock.setAttribute('aria-live','off');
     for(const [key,label] of units){
       const unit=make('div','mk-campaign-unit'),num=make('strong','','00');num.dataset.campaignUnit=key;
       unit.append(num,make('span','',label));clock.append(unit);
     }
-    const deadline=make('div','mk-campaign-deadline');deadline.append(make('span','','22–31 Aralık 2026 · Son gün: 31 Aralık, 23.59'),clock);
-    body.append(deadline);inner.append(body);
+    return clock;
+  }
+  function makeCover(){
+    const el=make('section','mk-campaign-cover');el.setAttribute('aria-labelledby','mk-campaign-heading');
+    const inner=make('div','mk-campaign-inner'),body=make('div','mk-campaign-copy');
+    const title=make(config.image?'h1':'h2',config.image?'mk-campaign-sr':'mk-campaign-title',config.image?'MOTOKAP katlanır motosiklet garajı – 1.000 TL NET İNDİRİM':'1.000 TL NET İNDİRİM');
+    title.id='mk-campaign-heading';
     if(config.image){
-      const figure=make('div','mk-campaign-photo');
+      el.classList.add('mk-campaign-cover-image');
+      // The supplied artwork already includes the full offer and slogan. Don't repeat it in HTML.
+      const banner=make('a','mk-campaign-banner');banner.href='#modeller';banner.setAttribute('aria-label','2026 yıl sonu kampanyası — 1.000 TL net indirimli modelleri incele');
       const picture=make('picture');
-      if(config.image.mobile){const source=make('source');source.media='(max-width: 700px)';source.srcset=config.image.mobile;picture.append(source)}
-      const img=make('img');img.src=config.image.src;img.alt=config.image.alt||'MOTOKAP yıl sonu kampanyası';img.width=config.image.width;img.height=config.image.height;img.decoding='async';img.fetchPriority='high';
-      picture.append(img);figure.append(picture);inner.append(figure);inner.classList.add('mk-campaign-has-image');
+      if(config.image.mobile){
+        const source=make('source');source.media='(max-width: 767px)';source.srcset=config.image.mobile;
+        source.setAttribute('width',String(config.image.mobileWidth));source.setAttribute('height',String(config.image.mobileHeight));picture.append(source);
+      }
+      const img=make('img');img.alt=config.image.alt;img.width=config.image.width;img.height=config.image.height;img.decoding='async';img.fetchPriority='high';img.loading='eager';
+      // Build the responsive picture before assigning the fallback URL.
+      picture.append(img);banner.append(picture);img.src=config.image.src;
+      el.append(title,banner);
+      inner.classList.add('mk-campaign-actionbar');
+    }else{
+      body.append(make('p','mk-campaign-eyebrow',"2026'NIN SON KAMPANYASI"),title,make('p','mk-campaign-lead','Yeni yıla motosikletiniz güvende girsin.'));
     }
+    const actions=make('div','mk-campaign-actions'),cta=make('a','mk-campaign-cta','Kampanyalı Modelleri İncele');
+    cta.href='#modeller';actions.append(cta);
+    const details=make('p','mk-campaign-terms',config.image?'Kapıda ödeme · Kargo dahil':'Tüm modellerde · Kapıda ödeme · Kargo dahil');
+    if(config.image){body.append(actions,details)}
+    else{body.append(details,actions)}
+    const deadline=make('div','mk-campaign-deadline');deadline.append(make('span','','22–31 Aralık 2026 · Son gün: 31 Aralık, 23.59'),makeClock());
+    if(config.image){inner.append(body,deadline)}
+    else{body.append(deadline);inner.append(body)}
     el.append(inner);return el;
   }
   function setPrices(on){
@@ -137,10 +157,20 @@
       if(on){
         const header=doc.querySelector('header');if(header){strip=makeStrip();header.before(strip)}
         if(root.location.pathname==='/'||root.location.pathname==='/index.html'){
-          const main=doc.querySelector('main');if(main){cover=makeCover();main.prepend(cover)}
+          const main=doc.querySelector('main');
+          if(main){
+            cover=makeCover();main.prepend(cover);
+            if(config.image){
+              originalHero=main.querySelector('.hero');
+              originalHero?.classList.add('mk-campaign-replaced');
+            }
+          }
         }
         doc.querySelectorAll('a[href]').forEach(trackLink);
-      }else{strip?.remove();cover?.remove();strip=null;cover=null}
+      }else{
+        strip?.remove();cover?.remove();strip=null;cover=null;
+        originalHero?.classList.remove('mk-campaign-replaced');originalHero=null;
+      }
     }
     if(on&&cover){
       const remain=remainingAt(Date.now());
