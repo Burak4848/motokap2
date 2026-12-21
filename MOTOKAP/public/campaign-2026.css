@@ -80,3 +80,6 @@ span.mk-campaign-price-active{font-size:inherit!important}
 .mk-campaign-products-copy strong,.mk-campaign-products-copy span{color:#fff}
 .mk-campaign-products-clock .mk-campaign-unit{background:#991b1b;border-color:#f87171}
 .mk-campaign-products-clock .mk-campaign-unit strong,.mk-campaign-products-clock .mk-campaign-unit span{color:#fff}
+
+/* Bright red seconds tile, white digits. */
+.mk-campaign-products-clock .mk-campaign-unit:last-child{background:#ef2222;border-color:#ff7777}
