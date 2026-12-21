@@ -56,3 +56,14 @@ span.mk-campaign-price-active{font-size:inherit!important}
 }
 @media(max-width:360px){.mk-campaign-separator{display:none}.mk-campaign-strip-link{gap:1px 5px}.mk-campaign-title{font-size:35px}}
 @media(prefers-reduced-motion:reduce){.mk-campaign-cta{transition:none}}
+
+/* One understated, synchronized deadline above the product collection. */
+.mk-campaign-products-clock{box-sizing:border-box;background:#212123;color:#f8f7f4;border:1px solid #38383d;border-left:3px solid #a43b35;border-radius:10px;padding:14px 20px;margin:0 0 20px;display:flex;align-items:center;justify-content:space-between;gap:14px 24px;font-family:var(--font,Arial,sans-serif)}
+.mk-campaign-products-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mk-campaign-products-copy strong{font-size:16px;line-height:1.35;font-weight:750;color:#f8f7f4}
+.mk-campaign-products-copy span{font-size:12px;color:#cbc5c2;line-height:1.35}
+.mk-campaign-products-clock .mk-campaign-clock{flex-shrink:0}
+@media(max-width:600px){
+  .mk-campaign-products-clock{flex-direction:column;justify-content:center;text-align:center;padding:12px;gap:10px;margin-bottom:16px}
+  .mk-campaign-products-copy strong{font-size:14px}
+}

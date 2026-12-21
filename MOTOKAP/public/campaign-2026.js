@@ -50,7 +50,7 @@
   for(const model of models)if(regularPrices.has(model.slug))
     Object.defineProperty(model,'price',{enumerable:true,configurable:true,get:()=>price(model.slug)});
   root.MotokapCampaign=Object.freeze({config,isPreview:preview,isActive:active,price,remainingAt});
-  let wasActive=null,strip,cover,originalHero,priceNodes=[],schemaNodes=[],metaNodes=[];
+  let wasActive=null,strip,cover,productClock,originalHero,priceNodes=[],schemaNodes=[],metaNodes=[];
   let timer=null;
   const units=[['days','Gün'],['hours','Saat'],['minutes','Dakika'],['seconds','Saniye']];
   const make=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -85,6 +85,14 @@
       unit.append(num,make('span','',label));clock.append(unit);
     }
     return clock;
+  }
+  function makeProductClock(){
+    const bar=make('aside','mk-campaign-products-clock');
+    bar.setAttribute('aria-label','Ürün kampanyası bitiş süresi');
+    const copy=make('div','mk-campaign-products-copy');
+    copy.append(make('strong','','1.000 TL indirim için kalan süre'),make('span','','Son gün 31 Aralık · 23.59'));
+    bar.append(copy,makeClock());
+    return bar;
   }
   function makeCover(){
     const el=make('section','mk-campaign-cover');el.setAttribute('aria-labelledby','mk-campaign-heading');
@@ -166,15 +174,19 @@
             }
           }
         }
+        // A single shared deadline directly above the product collection, including direct ad landings.
+        const productList=doc.querySelector('#modeller .models, main .mlistpg');
+        if(productList){productClock=makeProductClock();productList.before(productClock)}
         doc.querySelectorAll('a[href]').forEach(trackLink);
       }else{
-        strip?.remove();cover?.remove();strip=null;cover=null;
+        strip?.remove();cover?.remove();productClock?.remove();strip=null;cover=null;productClock=null;
         originalHero?.classList.remove('mk-campaign-replaced');originalHero=null;
       }
     }
-    if(on&&cover){
+    if(on){
       const remain=remainingAt(Date.now());
-      for(const [key] of units)cover.querySelector('[data-campaign-unit="'+key+'"]').textContent=String(remain[key]).padStart(2,'0');
+      for(const group of [cover,productClock])if(group)
+        for(const [key] of units)group.querySelector('[data-campaign-unit="'+key+'"]').textContent=String(remain[key]).padStart(2,'0');
     }
     if(Date.now()>=end&&timer!==null){root.clearInterval(timer);timer=null}
   }
