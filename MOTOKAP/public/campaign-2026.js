@@ -158,57 +158,76 @@
       el.content=text;
     }
   }
+  // Idempotent: inserts whatever can already be placed. Runs while the page is still being
+  // parsed (so nothing moves after first paint) and again once the document is ready.
+  function place(){
+    const header=doc.querySelector('header');
+    if(header&&!strip){strip=makeStrip();header.before(strip)}
+    if(root.location.pathname==='/'||root.location.pathname==='/index.html'){
+      const main=doc.querySelector('main');
+      if(main){
+        if(!cover){
+          cover=makeCover();main.prepend(cover);
+          if(config.image)main.classList.add('mk-has-cover');
+        }
+        if(config.image&&!originalHero){
+          originalHero=main.querySelector('.hero');
+          originalHero?.classList.add('mk-campaign-replaced');
+        }
+      }
+    }
+    if(!productClock){
+      // A single shared deadline directly above the product collection, including direct ad landings.
+      const productList=doc.querySelector('#modeller .models, main .mlistpg');
+      if(productList){productClock=makeProductClock();productList.before(productClock)}
+      else if(/^\/modeller\/[^/]+(?:\/|\/index\.html)?$/.test(root.location.pathname)){
+        // Product detail: show the same timer above the primary price, not the related-model cards.
+        const primary=doc.querySelector('main .price [data-campaign-price], main .product-price[data-price]');
+        const slug=primary?.dataset.campaignPrice||primary?.dataset.price;
+        const priceBlock=primary?.closest('.price,.product-price');
+        if(priceBlock&&match(slug)){
+          productClock=makeProductClock();
+          productClock.classList.add('mk-campaign-detail-clock');
+          priceBlock.before(productClock);
+        }
+      }
+    }
+  }
+  function tick(){
+    const remain=remainingAt(Date.now());
+    for(const group of [cover,productClock])if(group)
+      for(const [key] of units){const n=group.querySelector('[data-campaign-unit="'+key+'"]');if(n)n.textContent=String(remain[key]).padStart(2,'0')}
+  }
+  function collectPrices(){
+    for(const el of doc.querySelectorAll('[data-campaign-price],[data-price]')){
+      const slug=el.dataset.campaignPrice||el.dataset.price;
+      if(!regularPrices.has(slug)||!match(slug)||priceNodes.some(n=>n.el===el))continue;
+      priceNodes.push({el,slug,normal:el.hasAttribute('data-price')?new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(regularPrices.get(slug)):el.textContent,plain:el.hasAttribute('data-campaign-plain')});
+    }
+  }
+  function mount(){
+    if(!active())return;
+    place();collectPrices();setPrices(true);tick();
+  }
   function update(){
     const on=active();
     if(on!==wasActive){
       wasActive=on;setPrices(on);
       if(on){
-        const header=doc.querySelector('header');if(header){strip=makeStrip();header.before(strip)}
-        if(root.location.pathname==='/'||root.location.pathname==='/index.html'){
-          const main=doc.querySelector('main');
-          if(main){
-            cover=makeCover();main.prepend(cover);
-            if(config.image){
-              originalHero=main.querySelector('.hero');
-              originalHero?.classList.add('mk-campaign-replaced');
-            }
-          }
-        }
-        // A single shared deadline directly above the product collection, including direct ad landings.
-        const productList=doc.querySelector('#modeller .models, main .mlistpg');
-        if(productList){productClock=makeProductClock();productList.before(productClock)}
-        else if(/^\/modeller\/[^/]+(?:\/|\/index\.html)?$/.test(root.location.pathname)){
-          // Product detail: show the same timer above the primary price, not the related-model cards.
-          const primary=doc.querySelector('main .price [data-campaign-price], main .product-price[data-price]');
-          const slug=primary?.dataset.campaignPrice||primary?.dataset.price;
-          const priceBlock=primary?.closest('.price,.product-price');
-          if(priceBlock&&match(slug)){
-            productClock=makeProductClock();
-            productClock.classList.add('mk-campaign-detail-clock');
-            priceBlock.before(productClock);
-          }
-        }
+        place();
         doc.querySelectorAll('a[href]').forEach(trackLink);
       }else{
         strip?.remove();cover?.remove();productClock?.remove();strip=null;cover=null;productClock=null;
         originalHero?.classList.remove('mk-campaign-replaced');originalHero=null;
+        doc.querySelector('main')?.classList.remove('mk-has-cover');
       }
     }
-    if(on){
-      const remain=remainingAt(Date.now());
-      for(const group of [cover,productClock])if(group)
-        for(const [key] of units)group.querySelector('[data-campaign-unit="'+key+'"]').textContent=String(remain[key]).padStart(2,'0');
-    }
+    if(on)tick();
     if(Date.now()>=end&&timer!==null){root.clearInterval(timer);timer=null}
   }
   function init(){
     // Static price nodes retain their regular numeric fallback when JS is disabled.
-    for(const el of doc.querySelectorAll('[data-campaign-price],[data-price]')){
-      const slug=el.dataset.campaignPrice||el.dataset.price;
-      if(!regularPrices.has(slug))continue;
-      if(!match(slug))continue;
-      priceNodes.push({el,slug,normal:el.hasAttribute('data-price')?new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(regularPrices.get(slug)):el.textContent,plain:el.hasAttribute('data-campaign-plain')});
-    }
+    collectPrices();
     schemaNodes=[...doc.querySelectorAll('script[type="application/ld+json"]')].map(el=>({el,normal:el.textContent}));
     metaNodes=[...doc.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]')].map(el=>({el,normal:el.content}));
     update();
@@ -216,5 +235,9 @@
     root.addEventListener('pageshow',update);
     doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)update()});
   }
-  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  if(doc.readyState==='loading'){
+    root.MotokapCampaignMount=mount;
+    mount();
+    doc.addEventListener('DOMContentLoaded',init,{once:true});
+  }else init();
 })(typeof window!=='undefined'?window:globalThis);

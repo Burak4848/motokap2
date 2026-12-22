@@ -95,3 +95,6 @@ span.mk-campaign-price-active{font-size:inherit!important}
 .mk-campaign-banner::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;background-image:radial-gradient(circle at 13% 12%,#fff 0 1px,transparent 2px),radial-gradient(circle at 79% 24%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 46% 8%,#fff 0 1px,transparent 2px);background-size:260px 220px}
 .mk-campaign-banner{overflow:hidden}
 }
+
+/* Cover is inserted while the page is parsed; hide the replaced hero from its first paint. */
+main.mk-has-cover > .hero > .wrap{display:none!important}

@@ -9,7 +9,7 @@
   let enabled=false;
   const cfg=()=>window.MOTOKAP||{};
   const current=location.pathname;
-  const slug=current.includes('/orta-boy/')?'orta-boy':current.includes('/buyuk-boy/')?'buyuk-boy':current.includes('/iki-motosiklet-atv/')?'xxl':null;
+  const slug=current.includes('/orta-boy/')?'orta-boy':current.includes('/buyuk-boy/')?'buyuk-boy':current.startsWith('/modeller/iki-motosiklet-atv/')?'xxl':current.startsWith('/modeller/premium-xl/')?'premium-xl':current.startsWith('/modeller/besinci-model/')?'besinci-model':null;
   const model=()=>slug?(cfg().models||[]).find(x=>x.slug===slug):null;
   function load(){
     if(enabled || consent!=='granted' || window.MotokapCampaign?.isPreview) return;
