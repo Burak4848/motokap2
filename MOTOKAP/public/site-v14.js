@@ -212,13 +212,33 @@
   const preview = window.location.protocol === 'file:' || document.documentElement.dataset.motokapPreview === 'true';
   const toast=$('#toast');
   const say=t=>{if(!toast)return;toast.textContent='ÖNİZLEME — gerçek WhatsApp açılmaz.\nYayında hazırlanacak mesaj:\n\n'+t;toast.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>toast.style.display='none',7000)};
-  const waUrl=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
+  /* CRM'in tanıdığı sayfa kodu + kaynak harfi: [MK-WEB:BUYUK:SIPARIS] [G] = Büyük Boy, sipariş düğmesi, Google organik.
+     Kişisel veri içermez. Sayfa ve niyet adları CRM core.mjs PAGES / INTENTS listesiyle aynı kalmalı.
+     Kaynak harfi yalnız ölçüm izni varsa saklanır ve mesaja eklenir; sayfa/düğme kodu herkeste aynıdır. */
+  const REF_PAGES={'/':'ANA','/modeller/':'MODELLER','/iletisim/':'ILETISIM','/modeller/orta-boy/':'ORTA','/modeller/buyuk-boy/':'BUYUK','/modeller/iki-motosiklet-atv/':'IKILI','/modeller/premium-xl/':'XL','/modeller/besinci-model/':'XXL'};
+  const refPage=location.pathname.startsWith('/rehber/')?'REHBER':REF_PAGES[location.pathname]||'DIGER';
+  const refSource=(()=>{
+    const KEY='motokap-ref';let ok=false,saved='';
+    try{ok=localStorage.getItem('motokap-measurement')==='granted';if(ok)saved=sessionStorage.getItem(KEY)||'';else sessionStorage.removeItem(KEY)}catch(_){}
+    let host='';try{host=new URL(document.referrer).hostname}catch(_){}
+    if(host===location.hostname)return saved||'X';
+    const q=new URLSearchParams(location.search),medium=(q.get('utm_medium')||'').toLowerCase();
+    const src=q.has('gclid')||q.has('gbraid')||q.has('wbraid')||/^(cpc|ppc|paid)/.test(medium)?'R'
+      :/(^|\.)google\.[a-z.]+$/.test(host)?'G'
+      :/(^|\.)(bing\.com|yandex\.(com|com\.tr|ru)|duckduckgo\.com)$/.test(host)?'A'
+      :q.has('fbclid')||/(^|\.)(instagram|facebook|tiktok)\.com$/.test(host)?'S':host?'B':'D';
+    // İzin bu sayfada sonradan verilirse kaynak, sayfadan çıkarken saklanır.
+    window.addEventListener('pagehide',()=>{try{if(localStorage.getItem('motokap-measurement')==='granted')sessionStorage.setItem(KEY,src)}catch(_){}});
+    return src;
+  })();
+  const refTag=()=>{try{return localStorage.getItem('motokap-measurement')==='granted'?' ['+refSource+']':''}catch(_){return ''}};
+  const waUrl=(t,intent)=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t.replace('Merhaba MOTOKAP,','Merhaba MOTOKAP [MK-WEB:'+refPage+':'+intent+']'+refTag()+','));
   const ORDER_START='Merhaba MOTOKAP, web sitenizden ürünlerinizi inceledim. Sipariş vermek istiyorum.';
   const questionMsg=model=>'Merhaba MOTOKAP, web sitenizde '+model+' modelini inceledim. Ürün hakkında bir sorum var, yardımcı olabilir misiniz?';
-  const orderMsg=model=>'Merhaba MOTOKAP, web sitenizde '+model+' modelini inceledim. Bu model için sipariş oluşturmak istiyorum.';
+  const orderMsg=model=>'Merhaba MOTOKAP, web sitenizde '+model+' modelini inceledim. Bu model için sipariş oluşturmak istiyorum. Motosikletimin marka/modeli: ';
   const msgForKey=k=>{
     const selected=k==='fit'?'':k;
-    return ORDER_START+(selected?' İlgilendiğim model: '+selected+'.':'')+' Uygun ölçü ve sipariş detayları hakkında yardımcı olabilir misiniz?';
+    return ORDER_START+(selected?' İlgilendiğim model: '+selected+'.':'')+' Uygun ölçüyü öğrenmek istiyorum. Motosikletimin marka/modeli: ';
   };
 
   /* ---------- kısa model danışma formu ---------- */
@@ -231,25 +251,25 @@
       const details=($('#fit-details')?.value||'').trim();
       const model=($('#fit-model')?.value||'').trim();
       const msg=ORDER_START+' Motosikletim: '+motor+'. '+(details?'Aksesuar / park alanı: '+details+'. ':'')+(model?'İlgilendiğim model: '+model+'. ':'')+'Motosikletime uygun garaj ölçüsünü ve sipariş detaylarını teyit etmek istiyorum.';
-      if(preview){say(msg)}else{window.dispatchEvent(new CustomEvent('motokap:fit_whatsapp_click',{detail:{model:model||'Model seçim formu',page:location.pathname}}));window.location.assign(waUrl(msg))}
+      if(preview){say(msg)}else{window.dispatchEvent(new CustomEvent('motokap:fit_whatsapp_click',{detail:{model:model||'Model seçim formu',page:location.pathname}}));window.location.assign(waUrl(msg,'OLCU'))}
     });
     $('#fit-motor')?.addEventListener('input',e=>e.target.setCustomValidity(''));
   }
 
   document.addEventListener('click',e=>{
     const order=e.target.closest('[data-wa-order]');
-    if(order){const msg=orderMsg(order.dataset.waOrder);order.href=waUrl(msg);order.target='_blank';order.rel='noopener noreferrer';
+    if(order){const msg=orderMsg(order.dataset.waOrder);order.href=waUrl(msg,'SIPARIS');order.target='_blank';order.rel='noopener noreferrer';
       if(preview){e.preventDefault();say(msg)}return;
     }
     const qa=e.target.closest('[data-wa-question]');
-    if(qa){const msg=questionMsg(qa.dataset.waQuestion);qa.href=waUrl(msg);qa.target='_blank';qa.rel='noopener noreferrer';
+    if(qa){const msg=questionMsg(qa.dataset.waQuestion);qa.href=waUrl(msg,'SORU');qa.target='_blank';qa.rel='noopener noreferrer';
       if(preview){e.preventDefault();say(msg)}return;
     }
     const a=e.target.closest('[data-wa]');
     if(a){const k=a.dataset.wa||'';
       if(k==='fit'){e.preventDefault();const f=$('#fit');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});return}
       // Always keep a working href for people without JavaScript.
-      a.href=waUrl(msgForKey(k));
+      a.href=waUrl(msgForKey(k),'BILGI');
       a.target='_blank';a.rel='noopener noreferrer';
       if(preview){e.preventDefault();say(msgForKey(k))}
       return;

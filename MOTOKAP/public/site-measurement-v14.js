@@ -18,8 +18,12 @@
     const ga4=(analytics.ga4Id||'').trim(),pixel=(analytics.metaPixelId||'').trim(),clarity=(analytics.clarityId||'').trim();
     if(/^G-[A-Za-z0-9]+$/i.test(ga4)&&!window.gtag){
       window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
-      window.gtag('js',new Date());window.gtag('config',ga4);
-      const el=document.createElement('script');el.async=true;el.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga4);document.head.append(el);
+      window.gtag('js',new Date());window.gtag('config',ga4,{allow_google_signals:false,allow_ad_personalization_signals:false});
+      window['ga-disable-'+ga4]=false;
+      // Events wait in dataLayer; the tag itself is fetched after the page has loaded and is idle.
+      const add=()=>{if(consent!=='granted')return;const el=document.createElement('script');el.async=true;el.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga4);document.head.append(el)};
+      const idle=()=>window.requestIdleCallback?window.requestIdleCallback(add,{timeout:2000}):setTimeout(add,200);
+      if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
     }
     if(/^\d+$/.test(pixel)&&!window.fbq){
       window.fbq=function(){if(window.fbq.callMethod)window.fbq.callMethod.apply(window.fbq,arguments);else window.fbq.queue.push(arguments)};
@@ -35,25 +39,43 @@
       const m=model();if(m)window.fbq('track','ViewContent',{content_name:m.name,content_category:'Motosiklet Garajı',content_ids:[slug],value:m.price,currency:'TRY'});
     }
   }
-  function measure(name,data){
+  // GA4 only: one click = one event. Repeats of the same action within a second are ignored.
+  const lastSent={};
+  function sendGa(name,data){
+    if(!window.gtag)return;
+    const key=name+'|'+(data.model||'')+'|'+(data.button||''),now=Date.now();
+    if(now-(lastSent[key]||0)<1000)return;
+    lastSent[key]=now;window.gtag('event',name,data);
+  }
+  // gaName/gaData let GA4 separate product questions; Meta Pixel events stay as they were.
+  function measure(name,data,gaName,gaData){
     window.dispatchEvent(new CustomEvent('motokap:'+name,{detail:data}));
     if(!enabled)return;
     if(window.fbq){
       if(name==='whatsapp_click'||name==='phone_click')window.fbq('track','Contact',{content_name:data.model||'MOTOKAP',contact_channel:name==='phone_click'?'phone':'whatsapp'});
     }
-    if(window.gtag)window.gtag('event',name,data);
+    sendGa(gaName||name,gaData||data);
     if(window.clarity)window.clarity('event',name);
   }
   // The model consultation form navigates directly to WhatsApp (no anchor click).
   // Count that as Contact intent, not a completed order or qualified Lead.
-  window.addEventListener('motokap:fit_whatsapp_click',e=>measure('whatsapp_click',e.detail||{page:current,model:'Model seçim formu'}));
+  window.addEventListener('motokap:fit_whatsapp_click',e=>{
+    const data=e.detail||{page:current,model:'Model seçim formu'};
+    measure('whatsapp_click',data,'whatsapp_click',{...data,button:'model_formu'});
+  });
   document.addEventListener('click',e=>{
     const link=e.target.closest('a');if(!link)return;
     // Do not preempt the existing V14 click handler or replace the WhatsApp message.
     const href=link.getAttribute('href')||'';
     if(href.startsWith('tel:')) measure('phone_click',{page:current});
-    else if(href.includes('wa.me/')||link.hasAttribute('data-wa-order')||link.hasAttribute('data-wa-question')||link.hasAttribute('data-wa'))
-      measure('whatsapp_click',{model:link.getAttribute('data-wa-order')||link.getAttribute('data-wa-question')||link.getAttribute('data-wa')||'Genel bilgi',page:current});
+    else if(href.includes('wa.me/')||link.hasAttribute('data-wa-order')||link.hasAttribute('data-wa-question')||link.hasAttribute('data-wa')){
+      const order=link.getAttribute('data-wa-order'),question=link.getAttribute('data-wa-question'),named=link.getAttribute('data-wa');
+      const data={model:order||question||named||'Genel bilgi',page:current};
+      // Model-specific "Bilgi al / Sor / soru sorun" buttons in the page content. Header, menu and sticky buttons stay whatsapp_click.
+      const info=!order&&!!(question||named)&&!!link.closest('main');
+      // A click is contact intent only; no purchase, value or lead event is sent from the website.
+      measure('whatsapp_click',data,info?'product_info_click':'whatsapp_click',{...data,button:info?'bilgi':order?'siparis':'genel'});
+    }
   },true);
   const style=document.createElement('style');style.textContent=`
     #motokap-cookie-panel{position:fixed;z-index:1200;bottom:12px;left:12px;right:12px;margin:auto;max-width:760px;border-radius:16px;background:#fff;color:#1d1d1d;box-shadow:0 12px 60px #0004;padding:20px;font:14px/1.6 system-ui,sans-serif}
@@ -63,6 +85,22 @@
     #motokap-cookie-panel button.accept{background:#ad512c;border-color:#ad512c;color:white}
     @media(max-width:430px){#motokap-cookie-panel{bottom:8px;left:8px;right:8px;padding:14px}#motokap-cookie-panel button{flex:1}}
   `;document.head.append(style);
+  // Consent withdrawn: remove first-party measurement cookies (same rule as the legacy runtime.js).
+  function clearTrackingCookies(){
+    const gone='=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+    document.cookie.split(';').forEach(c=>{
+      const n=c.split('=')[0].trim();if(!/^(_ga|_gid|_gat|_fbp|_fbc|_clck|_clsk)/.test(n))return;
+      const h=location.hostname.split('.');document.cookie=n+gone;
+      for(let i=0;i<h.length-1;i++)document.cookie=n+gone+';domain=.'+h.slice(i).join('.');
+    });
+  }
+  function stopGa(){const id=(cfg().analytics?.ga4Id||'').trim();if(id)window['ga-disable-'+id]=true}
+  // Consent withdrawn in another tab applies here too.
+  window.addEventListener('storage',e=>{
+    if(e.key!==storageKey||e.newValue==='granted')return;
+    consent=e.newValue||'unset';stopGa();
+    if(enabled)location.reload();
+  });
   function chooser(){
     document.getElementById('motokap-cookie-panel')?.remove();
     const panel=document.createElement('aside');panel.id='motokap-cookie-panel';panel.setAttribute('role','region');panel.setAttribute('aria-label','Çerez tercihleri');
@@ -73,7 +111,7 @@
       try{localStorage.setItem(storageKey,consent)}catch(_){}
       panel.remove();
       if(consent==='granted')load();
-      if(consent==='denied'&&before==='granted')location.reload();
+      if(consent==='denied'){stopGa();clearTrackingCookies();if(before==='granted')location.reload()}
     });
     document.body.append(panel);
   }

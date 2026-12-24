@@ -142,7 +142,7 @@ window.MOTOKAP = {
   ],
   "analytics": {
     "metaPixelId": "1154228726979585",
-    "ga4Id": "",
+    "ga4Id": "G-V4RMC64976",
     "clarityId": ""
   },
   "media": {
