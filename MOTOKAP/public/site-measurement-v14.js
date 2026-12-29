@@ -6,7 +6,7 @@
   'use strict';
   const storageKey='motokap-measurement';
   let consent='unset'; try {consent=localStorage.getItem(storageKey)||'unset'} catch(_){}
-  let enabled=false;
+  let enabled=false,tagFailed=false,startGa=()=>{};
   const cfg=()=>window.MOTOKAP||{};
   const current=location.pathname;
   const slug=current.includes('/orta-boy/')?'orta-boy':current.includes('/buyuk-boy/')?'buyuk-boy':current.startsWith('/modeller/iki-motosiklet-atv/')?'xxl':current.startsWith('/modeller/premium-xl/')?'premium-xl':current.startsWith('/modeller/besinci-model/')?'besinci-model':null;
@@ -20,10 +20,14 @@
       window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
       window.gtag('js',new Date());window.gtag('config',ga4,{allow_google_signals:false,allow_ad_personalization_signals:false});
       window['ga-disable-'+ga4]=false;
-      // Events wait in dataLayer; the tag itself is fetched after the page has loaded and is idle.
-      const add=()=>{if(consent!=='granted')return;const el=document.createElement('script');el.async=true;el.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga4);document.head.append(el)};
+      // Events wait in dataLayer; the tag itself is fetched after the page has loaded and is idle,
+      // or at the first touch/key press, reducing the risk of losing early contact actions.
+      let added=false;
+      const add=()=>{if(added||consent!=='granted')return;added=true;const el=document.createElement('script');el.async=true;el.onerror=()=>{tagFailed=true};el.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga4);document.head.append(el)};
+      startGa=add;
       const idle=()=>window.requestIdleCallback?window.requestIdleCallback(add,{timeout:2000}):setTimeout(add,200);
       if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
+      for(const type of ['pointerdown','keydown'])window.addEventListener(type,add,{once:true,capture:true,passive:true});
     }
     if(/^\d+$/.test(pixel)&&!window.fbq){
       window.fbq=function(){if(window.fbq.callMethod)window.fbq.callMethod.apply(window.fbq,arguments);else window.fbq.queue.push(arguments)};
@@ -41,11 +45,13 @@
   }
   // GA4 only: one click = one event. Repeats of the same action within a second are ignored.
   const lastSent={};
+  // Never simulate page lifecycle events. Native phone/WhatsApp navigation stays immediate.
+  // The tag is requested on first interaction, with a click fallback for early contact actions.
   function sendGa(name,data){
     if(!window.gtag)return;
     const key=name+'|'+(data.model||'')+'|'+(data.button||''),now=Date.now();
     if(now-(lastSent[key]||0)<1000)return;
-    lastSent[key]=now;window.gtag('event',name,data);
+    lastSent[key]=now;startGa();window.gtag('event',name,data);
   }
   // gaName/gaData let GA4 separate product questions; Meta Pixel events stay as they were.
   function measure(name,data,gaName,gaData){
@@ -59,9 +65,22 @@
   }
   // The model consultation form navigates directly to WhatsApp (no anchor click).
   // Count that as Contact intent, not a completed order or qualified Lead.
+  let formPending=false;
   window.addEventListener('motokap:fit_whatsapp_click',e=>{
-    const data=e.detail||{page:current,model:'Model seçim formu'};
-    measure('whatsapp_click',data,'whatsapp_click',{...data,button:'model_formu'});
+    const {go,...data}=e.detail||{page:current,model:'Model seçim formu'};
+    const gaData={...data,button:'model_formu'};
+    // Only the model form (same-tab navigation) can wait. Do not rely on undocumented tag internals.
+    // Callback or bounded timeout: continue exactly once, even when the tracker is blocked.
+    if(go&&enabled&&consent==='granted'&&window.gtag&&!tagFailed){
+      e.preventDefault();
+      if(formPending)return;
+      formPending=true;
+      let done=false,timer;
+      const leave=()=>{if(done)return;done=true;clearTimeout(timer);formPending=false;go()};
+      gaData.event_callback=leave;gaData.event_timeout=1000;
+      timer=setTimeout(leave,1000);
+    }
+    measure('whatsapp_click',data,'whatsapp_click',gaData);
   });
   document.addEventListener('click',e=>{
     const link=e.target.closest('a');if(!link)return;
@@ -73,8 +92,10 @@
       const data={model:order||question||named||'Genel bilgi',page:current};
       // Model-specific "Bilgi al / Sor / soru sorun" buttons in the page content. Header, menu and sticky buttons stay whatsapp_click.
       const info=!order&&!!(question||named)&&!!link.closest('main');
+      // Place of the button: header and side menu, fixed bottom bar, or any other general contact link.
+      const place=link.closest('header,#drawer')?'menu':link.closest('.dock')?'sabit_buton':'genel';
       // A click is contact intent only; no purchase, value or lead event is sent from the website.
-      measure('whatsapp_click',data,info?'product_info_click':'whatsapp_click',{...data,button:info?'bilgi':order?'siparis':'genel'});
+      measure('whatsapp_click',data,info?'product_info_click':'whatsapp_click',{...data,button:info?'bilgi':order?'siparis':place});
     }
   },true);
   const style=document.createElement('style');style.textContent=`

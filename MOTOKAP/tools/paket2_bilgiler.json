@@ -1,0 +1,9 @@
+{
+  "_aciklama": "Yalnız MOTOKAP sahibinin doğruladığı bilgiler yazılır. null olan alan sitede hiç görünmez. Doldurduktan sonra: python tools/paket2_uygula.py",
+  "tum_modeller": {"Garanti": null, "Taksit": null},
+  "orta-boy": {"Paket içeriği": null, "Katlı ölçü / ağırlık": null, "Açılma için gereken alan": null, "Kurulum süresi": null, "Kurulum videosu": null},
+  "buyuk-boy": {"Paket içeriği": null, "Katlı ölçü / ağırlık": null, "Açılma için gereken alan": null, "Kurulum süresi": null, "Kurulum videosu": null},
+  "iki-motosiklet-atv": {"Paket içeriği": null, "Katlı ölçü / ağırlık": null, "Açılma için gereken alan": null, "Kurulum süresi": null, "Kurulum videosu": null},
+  "premium-xl": {"Paket içeriği": null, "Katlı ölçü / ağırlık": null, "Açılma için gereken alan": null, "Kurulum süresi": null, "Kurulum videosu": null},
+  "besinci-model": {"Paket içeriği": null, "Katlı ölçü / ağırlık": null, "Açılma için gereken alan": null, "Kurulum süresi": null, "Kurulum videosu": null}
+}

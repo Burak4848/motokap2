@@ -17,9 +17,9 @@ AddType application/manifest+json .webmanifest .json
   RewriteCond %{HTTPS} off
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # Canonical domain (www to non-www: www.motokap.com -> motokap.com)
-  RewriteCond %{HTTP_HOST} ^www\.motokap\.com$ [NC]
-  RewriteRule ^(.*)$ https://motokap.com/$1 [L,R=301]
+  # Canonical domain (non-www to www: motokap.com -> www.motokap.com)
+  RewriteCond %{HTTP_HOST} ^motokap\.com$ [NC]
+  RewriteRule ^(.*)$ https://www.motokap.com/$1 [L,R=301]
 </IfModule>
 
 # 3. SECURITY HEADERS
