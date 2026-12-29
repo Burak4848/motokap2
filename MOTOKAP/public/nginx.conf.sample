@@ -5,22 +5,22 @@ server {
     listen 80;
     listen [::]:80;
     server_name motokap.com www.motokap.com;
-    return 301 https://motokap.com$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    server_name www.motokap.com;
-    
-    # SSL certificates here
-    return 301 https://motokap.com$request_uri;
+    return 301 https://www.motokap.com$request_uri;
 }
 
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
     server_name motokap.com;
+    
+    # SSL certificates here
+    return 301 https://www.motokap.com$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name www.motokap.com;
 
     root /var/www/motokap/public;
     index index.html;

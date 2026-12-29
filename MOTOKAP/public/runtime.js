@@ -8,7 +8,7 @@
  const curSlug=location.pathname.split('/')[2],curModel=curSlug?find(curSlug):null;
 
  function loadMeasurement(){
-  if(loaded||consent!=='granted'||window.MotokapCampaign?.isPreview)return;
+  if(loaded||consent!=='granted'||! /^(www\.)?motokap\.com$/i.test(location.hostname)||window.MotokapCampaign?.isPreview)return;
   const ga4=(cfg.analytics?.ga4Id||'').trim();
   const pixel=(cfg.analytics?.metaPixelId||'').trim();
   const clarity=(cfg.analytics?.clarityId||'').trim();
@@ -159,7 +159,7 @@
  setInterval(()=>{const sec=(visibleMs+(stamp?Date.now()-stamp:0))/1000;[15,30,60,120].forEach(s=>{if(sec>=s)once('time:'+s,'engaged_time',{seconds:s,page})})},5000);
  if('IntersectionObserver' in window){const io=new IntersectionObserver(list=>list.forEach(en=>{if(en.isIntersecting){once('section:'+en.target.id,'section_view',{section:en.target.id,page});io.unobserve(en.target)}}),{threshold:.4});document.querySelectorAll('main section[id]').forEach(sec=>io.observe(sec))}
  loadMeasurement();
- const schema={"@context": "https://schema.org", "@type": "Organization", "@id": "https://motokap.com/#motokap", "name": "MOTOKAP", "description": "Fethiye / Muğla merkezli katlanır motosiklet garajı üreticisi.", "url": "https://motokap.com/", "logo": "https://motokap.com/assets/web-cc97c4ad4b2b.webp", "telephone": "+90 533 240 38 88", "address": {"@type": "PostalAddress", "streetAddress": "Karaçulha Mahallesi, Atatürk Bulvarı No: 124/1", "addressLocality": "Fethiye", "addressRegion": "Muğla", "addressCountry": "TR"}, "sameAs": ["https://www.instagram.com/motokaptr/", "https://www.tiktok.com/@motokapstore", "https://share.google/t9Hn2Crw8fZ8bILBf"], "contactPoint": {"@type": "ContactPoint", "telephone": "+90 533 240 38 88", "contactType": "sales", "availableLanguage": "Turkish"}, "hasMap": "https://share.google/t9Hn2Crw8fZ8bILBf"};
+ const schema={"@context": "https://schema.org", "@type": "Organization", "@id": "https://www.motokap.com/#organization", "name": "MOTOKAP", "description": "Fethiye / Muğla merkezli katlanır motosiklet garajı üreticisi.", "url": "https://www.motokap.com/", "logo": "https://www.motokap.com/assets/web-cc97c4ad4b2b.webp", "telephone": "+90 533 240 38 88", "address": {"@type": "PostalAddress", "streetAddress": "Karaçulha Mahallesi, Atatürk Bulvarı No: 124/1", "addressLocality": "Fethiye", "addressRegion": "Muğla", "addressCountry": "TR"}, "sameAs": ["https://www.instagram.com/motokaptr/", "https://www.tiktok.com/@motokapstore", "https://share.google/t9Hn2Crw8fZ8bILBf"], "contactPoint": {"@type": "ContactPoint", "telephone": "+90 533 240 38 88", "contactType": "sales", "availableLanguage": "Turkish"}, "hasMap": "https://share.google/t9Hn2Crw8fZ8bILBf"};
  if(!['/iletisim/','/hakkimizda/'].includes(location.pathname)){const node=document.createElement('script');node.type='application/ld+json';node.textContent=JSON.stringify(schema);document.head.append(node)}
 })();
 
